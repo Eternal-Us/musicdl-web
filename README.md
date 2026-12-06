@@ -74,11 +74,16 @@ musicdl-web/
 ├── docs/
 │   ├── API.md
 │   └── DEPLOY.md
-├── tools/check_pages.py     页面冒烟检查（playwright，可选）
+├── tools/
+│   ├── check_pages.py       页面冒烟检查（playwright，可选）
+│   ├── build_demo.py        生成 Pages 演示目录
+│   └── publish_demo.sh      构建并推送 gh-pages
 ├── config.example.json      配置模板（复制成 config.json 再改）
 ├── requirements.txt
 └── requirements-dev.txt
 ```
+
+重新发布演示站点：`bash tools/publish_demo.sh`（构建 `build/demo` 并强推 `gh-pages`）。
 
 分层约定：`api/` 只做协议转换，`core/` 不 import `api/`，`integrations/` 只跟外部系统打交道。
 前端不引入框架和打包器，新增页面就是 `frontend/*.html` + `frontend/js/*.js`。
