@@ -68,7 +68,6 @@ musicdl-web/
 │   ├── restart.sh           按端口重启
 │   ├── reload-cert.sh       换证书后校验并重启
 │   ├── mcsm_ctl.py          MCSM daemon 控制（start/stop/restart/status）
-│   ├── legacy-mcsm-instance.py  面板 API 不可用时的备用建档方式
 │   └── fnos/                飞牛侧导出脚本与 cron
 ├── docs/
 │   ├── API.md
