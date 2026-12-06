@@ -7,6 +7,14 @@
 - 前端：原生 HTML/CSS/ES module，无构建步骤，由后端直接托管
 - 部署：MCSM 实例（`/opt/musicdl-web`），systemd 之外的第二条启动路径
 
+## 界面
+
+| 搜索 | 歌单 | 下载 |
+|:---:|:---:|:---:|
+| ![搜索](docs/screenshots/search.png) | ![歌单](docs/screenshots/playlists.png) | ![下载](docs/screenshots/downloads.png) |
+
+多源并发搜索、音质筛选、内网代理试听；歌单「先存后下」；下载队列与历史分开看。
+
 ## 目录结构
 
 ```

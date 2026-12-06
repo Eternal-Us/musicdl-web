@@ -9,3 +9,4 @@ certs/
 *.png
 .DS_Store
 config.json
+!docs/screenshots/*.png
