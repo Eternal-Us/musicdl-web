@@ -35,7 +35,7 @@ musicdl-web/
 │   ├── downloads.html       下载队列与历史
 │   ├── css/page.css
 │   ├── js/{app,pl,dl,common}.js
-│   └── design-system/       透镜玻璃设计系统（mcpanel 项目原样引入，未改动）
+│   └── design-system/       透镜玻璃设计系统（作者另一个项目 mcpanel 原样引入，见 NOTICE.md）
 ├── deploy/
 │   ├── run.sh               MCSM 启动脚本
 │   ├── serve.py             双栈 socket + uvicorn（IPv6/IPv4）
@@ -103,3 +103,5 @@ cp config.example.json config.json
 ## 许可
 
 PolyForm Noncommercial License 1.0.0，见 [LICENSE](LICENSE)。依赖的 musicdl 同样是该许可。
+
+`frontend/design-system/` 的来源与归属见 [frontend/design-system/NOTICE.md](frontend/design-system/NOTICE.md)。
