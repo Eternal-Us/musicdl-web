@@ -9,9 +9,19 @@
 
 ## 界面
 
-| 搜索 | 歌单 | 下载 |
-|:---:|:---:|:---:|
-| ![搜索](docs/screenshots/search.png) | ![歌单](docs/screenshots/playlists.png) | ![下载](docs/screenshots/downloads.png) |
+同一个页面，右上角可以切换三套背景皮肤（另有默认的网格背景）。
+
+**流光**
+
+![流光背景](docs/screenshots/search-aurora.png)
+
+**日落**
+
+![日落背景](docs/screenshots/search-sunset.png)
+
+**深海**
+
+![深海背景](docs/screenshots/search-ocean.png)
 
 多源并发搜索、音质筛选、内网代理试听；歌单「先存后下」；下载队列与历史分开看。
 
