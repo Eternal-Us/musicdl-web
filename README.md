@@ -48,7 +48,7 @@ musicdl-web/
 │   ├── API.md
 │   └── DEPLOY.md
 ├── tools/check_pages.py     页面冒烟检查（playwright，可选）
-├── config.json              运行期配置
+├── config.example.json      配置模板（复制成 config.json 再改）
 ├── requirements.txt
 └── requirements-dev.txt
 ```
@@ -68,7 +68,13 @@ python3 -m venv .venv
 
 ## 配置
 
-`config.json`（环境变量优先，键名与下表中的一致）：
+复制模板后按本机情况改，`config.json` 不纳入版本控制：
+
+```bash
+cp config.example.json config.json
+```
+
+取值优先级：`MUSICDL_*` 环境变量 > `config.json` > 代码默认值。
 
 | 键 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- | --- |
@@ -80,8 +86,15 @@ python3 -m venv .venv
 | `cache_ttl` | `MUSICDL_CACHE_TTL` | `1800` | 搜索缓存秒数 |
 | `max_downloads` | `MUSICDL_MAX_DOWNLOADS` | `2` | 并发下载数 |
 | `playlist_limit` | `MUSICDL_PLAYLIST_LIMIT` | `300` | 单歌单最多导入首数 |
+| `tls_cert` | `MUSICDL_TLS_CERT` | `<root>/certs/fullchain.pem` | 证书链 |
+| `tls_key` | `MUSICDL_TLS_KEY` | `<root>/certs/privkey.pem` | 私钥 |
+| `data_dir` | `MUSICDL_DATA_DIR` | `<root>/data` | 缓存、任务库、临时文件 |
+| `db` | `MUSICDL_DB` | `<data_dir>/musicdl.db` | SQLite 路径 |
+| `frontend_dir` | `MUSICDL_FRONTEND_DIR` | `<root>/frontend` | 静态页面目录 |
 
-其它：`MUSICDL_WEB_ROOT`（项目根）、`MUSICDL_DB`、`MUSICDL_TLS_CERT`、`MUSICDL_TLS_KEY`、`MUSICDL_FRONTEND_DIR`。
+其它：`MUSICDL_WEB_ROOT`（项目根，默认 `/opt/musicdl-web`）。
+
+> `config.json`、`certs/`、`data/`、`logs/`、`.venv/` 都在 `.gitignore` 里，`git pull` 不会动它们。
 
 ## 接口
 

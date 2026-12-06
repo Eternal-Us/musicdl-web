@@ -1,0 +1,16 @@
+{
+  "bind": "::",
+  "port": 8778,
+  "library": "/mnt/fnos-music",
+  "tls_cert": "/opt/musicdl-web/certs/fullchain.pem",
+  "tls_key": "/opt/musicdl-web/certs/privkey.pem",
+  "data_dir": "/opt/musicdl-web/data",
+  "db": "/opt/musicdl-web/data/musicdl.db",
+  "frontend_dir": "/opt/musicdl-web/frontend",
+  "search_size": 10,
+  "source_timeout": 90,
+  "cache_ttl": 1800,
+  "max_downloads": 2,
+  "playlist_limit": 300,
+  "note": "本文件不纳入版本控制；复制成 config.json 后按本机情况改。env MUSICDL_* 优先于本文件。"
+}

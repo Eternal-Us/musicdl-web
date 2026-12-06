@@ -1,9 +1,0 @@
-{
-  "bind": "::",
-  "port": 8778,
-  "library": "/mnt/fnos-music",
-  "search_size": 10,
-  "cache_ttl": 1800,
-  "max_downloads": 2,
-  "note": "library 修改后要同步改 NFS 挂载点；env MUSICDL_* 优先于本文件"
-}
