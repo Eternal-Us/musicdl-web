@@ -31,7 +31,7 @@ class Settings:
         self.db_path = _env_path("MUSICDL_DB", self._get("db", self.data_dir / "musicdl.db"))
 
         # 下载完成后落库的位置（NAS 音乐库，NFS 挂载点）
-        self.library_dir = _env_path("MUSICDL_LIBRARY_DIR", self._get("library", "/mnt/fnos-music"))
+        self.library_dir = _env_path("MUSICDL_LIBRARY_DIR", self._get("library", str(self.root / "music")))
 
         # 监听地址：默认 IPv6 通配 ::（Linux 双栈，同时接受 IPv4）
         self.host = str(self._get("bind", "::"))

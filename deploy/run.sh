@@ -7,13 +7,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 export MUSICDL_WEB_ROOT="$ROOT"
-export MUSICDL_LIBRARY_DIR="${MUSICDL_LIBRARY_DIR:-/mnt/fnos-music}"
-export MUSICDL_PORT="${MUSICDL_PORT:-8778}"
 
-# 监听地址默认 IPv6 通配 ::（双栈，IPv4 走 v4-mapped 也能进）
-export MUSICDL_HOST="${MUSICDL_HOST:-::}"
-# 证书放这里；两个文件都在就自动走 https，缺了退回 http
-export MUSICDL_TLS_CERT="${MUSICDL_TLS_CERT:-$ROOT/certs/fullchain.pem}"
-export MUSICDL_TLS_KEY="${MUSICDL_TLS_KEY:-$ROOT/certs/privkey.pem}"
+# 其余参数：外面显式给了才导出，没给就交给 config.json（库路径、端口、证书都在那里配）
+for _k in MUSICDL_LIBRARY_DIR MUSICDL_PORT MUSICDL_HOST MUSICDL_TLS_CERT MUSICDL_TLS_KEY; do
+  if [ -n "${!_k:-}" ]; then export "$_k"; fi
+done
 
 exec "$ROOT/.venv/bin/python" "$ROOT/deploy/serve.py"

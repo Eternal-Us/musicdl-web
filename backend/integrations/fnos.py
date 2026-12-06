@@ -1,7 +1,7 @@
 """fnOS 飞牛音乐联动。
 
 现在的落库方式是「写进音乐库目录 + 飞牛音乐自己索引」：
-- 目标目录是 settings.library_dir（默认 /mnt/fnos-music，NFS 挂到 NAS 的音乐库）；
+- 目标目录是 settings.library_dir（默认 <root>/music，通常挂到 NAS 的音乐库）；
 - 前提是飞牛音乐里已经把这个目录加成了一个音乐库（App 内 inotify 会自己扫）。
 
 也可以调它的 HTTP API 强制扫描（unix socket /var/run/trim_music.socket，
