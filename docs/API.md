@@ -1,7 +1,20 @@
 # HTTP 接口
 
-所有接口都在同一个进程、同一个端口上，前端页面直接调用相对路径。
-下载任务、歌单、批次都落 SQLite；进程重启时未完成的会被标成「服务重启，任务中断」。
+页面里用到的就是下面这些接口，没有别的隐藏接口。想写脚本批量下歌、或者做个自己的客户端，直接调它们就行。
+
+接口没有鉴权——服务默认只在内网或反代后面跑，别直接暴露到公网。
+
+基地址就是页面地址：
+
+```bash
+# 自建
+curl 'http://192.168.1.10:8778/api/health'
+
+# 开了 HTTPS 且用域名
+curl 'https://music.example.com/api/health'
+```
+
+返回值都是 JSON；能流式的地方（搜索、试听）用 SSE 和 Range，下面各节有说明。
 
 ## 搜索
 
@@ -92,7 +105,7 @@ data: {"source":"KuwoMusicClient","songs":[...],"elapsed":2.1,"cached":false,"er
 ### `GET /api/health`
 
 ```json
-{"ok": true, "version": "0.1.0", "library": "/mnt/fnos-music", "library_writable": true,
+{"ok": true, "version": "0.1.0", "library": "/srv/music", "library_writable": true,
  "search_size": 10, "host": "::", "port": 8778, "scheme": "https",
- "tls_cert": "/opt/musicdl-web/certs/fullchain.pem", "tls_ready": true}
+ "tls_cert": "/srv/musicdl-web/certs/fullchain.pem", "tls_ready": true}
 ```

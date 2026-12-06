@@ -100,7 +100,7 @@ musicdl-web/
 
 重新发布演示站点：`bash tools/publish_demo.sh`（构建 `build/demo` 并强推 `gh-pages`）。
 
-分层约定：`api/` 只做协议转换，`core/` 不 import `api/`，`integrations/` 只跟外部系统打交道。
+改代码时注意：`api/` 只做协议转换，`core/` 不 import `api/`，`integrations/` 只跟外部系统打交道。
 前端不引入框架和打包器，新增页面就是 `frontend/*.html` + `frontend/js/*.js`。
 
 ## 开始使用
@@ -156,7 +156,7 @@ cp config.example.json config.json
 | --- | --- | --- | --- |
 | `bind` | `MUSICDL_HOST` | `::` | 监听地址，默认双栈 |
 | `port` | `MUSICDL_PORT` | `8778` | 端口 |
-| `library` | `MUSICDL_LIBRARY_DIR` | `/mnt/fnos-music` | 音乐库目录（NFS） |
+| `library` | `MUSICDL_LIBRARY_DIR` | `<root>/music` | 音乐库目录，歌下完存这里 |
 | `search_size` | `MUSICDL_SEARCH_SIZE` | `10` | 单源返回条数 |
 | `source_timeout` | `MUSICDL_SOURCE_TIMEOUT` | `90` | 单源搜索超时 |
 | `cache_ttl` | `MUSICDL_CACHE_TTL` | `1800` | 搜索缓存秒数 |
