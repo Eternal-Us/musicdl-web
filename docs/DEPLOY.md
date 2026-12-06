@@ -1,90 +1,257 @@
 # 部署
 
-目标机：`<web 节点 IP>`（Ubuntu 24.04），项目目录 `/opt/musicdl-web`。
+这份文档假设你已经按 README 的「开始使用」把服务在终端里跑起来过一次——确认能搜歌、能下歌，再来做这步。
 
-## 一次性准备
+下面两种常驻方式，**选一种就行**：有 systemd 的机器用第一种，已经装了 MCSM 面板的用第二种。
+
+---
+
+## 0. 先确认环境
+
+- 一台 Linux（Ubuntu 22.04+ / Debian 12 都验证过，其他发行版同理，把 `apt` 换成对应包管理器）
+- 有 sudo 权限的账号
+- 能出网：搜索、试听、下载全部依赖第三方平台接口，纯内网环境跑不起来
+- 一个存歌的目录：本机磁盘、外挂硬盘、NFS 挂载的 NAS 都可以，后面只需要在 `config.json` 里写它的绝对路径
+
+装系统依赖：
 
 ```bash
-# 系统依赖
-apt-get install -y python3-venv nfs-common ffmpeg
+sudo apt update
+sudo apt install -y python3-venv ffmpeg
+```
 
-# 代码落地
-tar xzf web.tgz -C /opt/musicdl-web
+`ffmpeg` 只有部分源（HLS 分片）和写入音频标签时会用到，不装也能跑，但建议装上。
+
+---
+
+## 1. 放代码、装依赖
+
+放到哪都行，下面以 `/opt/musicdl-web` 为例：
+
+```bash
+sudo mkdir -p /opt/musicdl-web
+sudo chown "$USER" /opt/musicdl-web
+
+git clone https://github.com/Eternal-Us/musicdl-web.git /opt/musicdl-web
 cd /opt/musicdl-web
+
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-
-# 音乐库（fnOS 的 <音乐库目录，例如 /vol1/1000/music/musicdl>）
-grep -q fnos-music /etc/fstab || echo '<NAS IP>:<音乐库目录，例如 /vol1/1000/music/musicdl> /mnt/fnos-music nfs rw,soft,timeo=100,retrans=2,_netdev,nofail 0 0' >> /etc/fstab
-mkdir -p /mnt/fnos-music && mount -a
+.venv/bin/pip install -r requirements.txt
+# 国内网络慢就加：-i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-fnOS 侧 `/etc/exports` 需要一行：
+`.venv` 会占 400–600MB，主要是 musicdl 的依赖，属正常。
 
+---
+
+## 2. 写配置
+
+```bash
+cd /opt/musicdl-web
+cp config.example.json config.json
 ```
-<音乐库目录，例如 /vol1/1000/music/musicdl> <web 节点 IP>(rw,sync,no_subtree_check,all_squash,anonuid=1000,anongid=1001)
+
+`config.json` 只放"这台机器才有"的东西，它不会被提交到仓库，`git pull` 也不会覆盖。
+
+一般只需要改三处：
+
+```json
+{
+  "bind": "::",
+  "port": 8778,
+  "library": "/srv/music"
+}
 ```
 
-## MCSM 实例
+- **`library`**：歌下完存这里，必须是绝对路径。目录不存在会自动创建。
+- **`port`**：被占用就换一个，记得同步改防火墙规则。
+- **`bind`**：默认 `::` 表示 IPv6/IPv4 双栈。如果你的机器没开 IPv6、或者只想监听 IPv4，改 `"0.0.0.0"`。反过来，如果域名只有 AAAA 记录（纯 IPv6），必须保持 `::`，否则外部访问不到。
 
-面板（`https://<web 节点 IP>:23333`）里新建「通用实例」，或直接调面板 API：
+其余参数（缓存时间、单源返回条数、并发下载数）一般不用动，含义见 README 的配置表。
 
-| 项 | 值 |
+---
+
+## 3. 用 systemd 常驻
+
+新建 `/etc/systemd/system/musicdl-web.service`：
+
+```ini
+[Unit]
+Description=musicdl-web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=musicdl
+WorkingDirectory=/opt/musicdl-web
+ExecStart=/opt/musicdl-web/.venv/bin/python /opt/musicdl-web/deploy/serve.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+把 `User=` 换成实际运行账号（要有 `library` 目录的写权限）。然后：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now musicdl-web
+systemctl status musicdl-web        # 看是否 active (running)
+journalctl -u musicdl-web -f        # 跟日志
+```
+
+以后改代码只要 `cd /opt/musicdl-web && git pull && sudo systemctl restart musicdl-web`。
+
+> 注意：musicdl 内部有全局状态，`serve.py` 是**单进程**跑 uvicorn 的，不要改多 worker。
+
+---
+
+## 4. 或者用 MCSM 面板托管
+
+面板地址形如 `https://<面板IP>:23333`，新建一个「通用实例（universal）」：
+
+| 项 | 填什么 |
 | --- | --- |
 | 昵称 | `musicdl-web` |
 | 启动命令 | `bash /opt/musicdl-web/deploy/run.sh` |
 | 工作目录 | `/opt/musicdl-web` |
-| 类型 | universal |
-| 端口 | 8778 |
-| 自动启动 / 自动重启 | 开 |
+| 端口 | 8778（和 `config.json` 里一致） |
+| 自动启动 / 自动重启 | 都打开 |
 
-实例 uuid 从面板实例列表里取，脚本里用 `MCSM_INSTANCE` 环境变量传入。
+`deploy/run.sh` 最后会 `exec` 成 python 进程，所以面板里看到的进程号就是服务本身，停实例即停服务。
 
-启停不走面板 HTTP（面板没有 start/stop 路由），用 socket.io 直连 daemon：
-
-```bash
-.venv/bin/python deploy/mcsm_ctl.py status
-.venv/bin/python deploy/mcsm_ctl.py restart
-```
-
-`deploy/run.sh` 会 `exec` 到 `deploy/serve.py`，所以 MCSM 托管的进程号就是 python 本身，停实例即停服务。
-
-## 证书
-
-`certs/fullchain.pem` + `certs/privkey.pem` 存在就自动启用 HTTPS（缺失则 HTTP）。
-用证书工具自动续期时，前置/后置命令填：
-
-```bash
-# 前置
-mkdir -p /opt/musicdl-web/certs; cp -f /opt/musicdl-web/certs/fullchain.pem /opt/musicdl-web/certs/fullchain.prev.pem 2>/dev/null || true
-
-# 后置
-bash /opt/musicdl-web/deploy/reload-cert.sh
-```
-
-`reload-cert.sh` 会校验证书与私钥是否配对、改好属主与权限、重启实例、轮询 `/api/health`。
-
-域名只有 AAAA 记录时，服务必须监听 `::`（双栈），纯 IPv4 网络访问不到。
-
-## 飞牛歌单同步
-
-飞牛音乐只读展示，不写回。同步方式是定时把歌单导出成 JSON，服务端从 NFS 读取：
-
-```bash
-# fnOS 上
-install -m755 fnos-playlists-export.py /usr/local/bin/fnos-playlists-export.py
-install -m644 fnos-playlists.cron /etc/cron.d/fnos-playlists
-```
-
-导出文件：`<音乐库目录，例如 /vol1/1000/music/musicdl>/.fnos-playlists.json`，每 5 分钟刷新一次。
-
-## 日常操作
+MCSM 面板的 HTTP API 没有启停路由，启停走 daemon 的 socket.io，仓库里带了个小工具：
 
 ```bash
 cd /opt/musicdl-web
-bash deploy/restart.sh                 # 不动实例，直接按端口重启
-.venv/bin/python deploy/mcsm_ctl.py restart   # 走 MCSM 重启
-tail -f data/musicdl.log               # musicdl 的日志
+
+# 实例 uuid 在面板实例列表的 URL 或详情里能看到
+export MCSM_INSTANCE=<你的实例uuid>
+
+.venv/bin/python deploy/mcsm_ctl.py status    # 看状态
+.venv/bin/python deploy/mcsm_ctl.py restart   # 重启
+.venv/bin/python deploy/mcsm_ctl.py stop      # 停止
 ```
 
-静态页面改动不用重启（每次请求都从磁盘读）；`backend/` 改动需要重启。
+不想走面板，也可以直接按端口重启（两种托管方式都适用）：
+
+```bash
+bash deploy/restart.sh
+```
+
+---
+
+## 5. 把 NAS 上的目录挂过来（可选）
+
+如果歌要存到 NAS（比如 fnOS、群晖），把共享目录 NFS 挂到本机，再让 `library` 指向挂载点。
+
+**NAS 侧**（以 fnOS 为例，编辑 `/etc/exports`）追加一行：
+
+```
+/vol1/1000/music/musicdl  <本机IP>(rw,sync,no_subtree_check,all_squash,anonuid=1000,anongid=1001)
+```
+
+然后 `exportfs -ra` 生效。`all_squash` 那组参数决定写进来的文件属主，要和你 NAS 上音乐应用的运行账号对得上，否则应用扫不到。
+
+**本机侧**：
+
+```bash
+sudo apt install -y nfs-common
+sudo mkdir -p /mnt/music
+
+# 先手动挂一次，确认能写
+sudo mount -t nfs -o rw,soft,timeo=100,retrans=2 <NAS IP>:/vol1/1000/music/musicdl /mnt/music
+touch /mnt/music/.write-test && rm /mnt/music/.write-test
+
+# 没问题再写进 fstab，开机自动挂
+echo '<NAS IP>:/vol1/1000/music/musicdl /mnt/music nfs rw,soft,timeo=100,retrans=2,_netdev,nofail 0 0' | sudo tee -a /etc/fstab
+```
+
+`_netdev` 表示等网络就绪再挂，`nofail` 表示挂不上也不阻塞开机。之后把 `config.json` 的 `library` 改成 `/mnt/music`。
+
+---
+
+## 6. HTTPS
+
+程序自己就能终止 TLS，不需要 nginx：
+
+1. 把证书放到 `/opt/musicdl-web/certs/fullchain.pem` 和 `/opt/musicdl-web/certs/privkey.pem`
+2. 重启服务
+
+两个文件都在就自动走 HTTPS，缺一个就回落 HTTP，配置文件不用改（路径要换就改 `config.json` 的 `tls_cert` / `tls_key`）。
+
+证书续期如果用的是带「前置/后置命令」的工具（宝塔、acme.sh 之类），这样填：
+
+```bash
+# 前置命令
+mkdir -p /opt/musicdl-web/certs; cp -f /opt/musicdl-web/certs/fullchain.pem /opt/musicdl-web/certs/fullchain.prev.pem 2>/dev/null || true
+
+# 后置命令
+bash /opt/musicdl-web/deploy/reload-cert.sh
+```
+
+`reload-cert.sh` 会校验证书和私钥是否配对、改好属主权限、重启服务，最后轮询 `/api/health` 确认起来了。
+
+> 已有 nginx 反代的话，把 `config.json` 的 `bind` 改成 `127.0.0.1`，让 nginx 转发到 `127.0.0.1:8778` 也可以。
+
+---
+
+## 7. 读取飞牛音乐的现有歌单（可选）
+
+飞牛音乐的歌单存在它自己的 SQLite 里，这边只读展示、不写回。做法是定时导出成 JSON，服务从挂载点读：
+
+**NAS 上**：
+
+```bash
+install -m755 deploy/fnos/fnos-playlists-export.py /usr/local/bin/fnos-playlists-export.py
+install -m644 deploy/fnos/fnos-playlists.cron /etc/cron.d/fnos-playlists
+```
+
+导出脚本要告诉它数据库和输出位置，编辑 `/etc/cron.d/fnos-playlists` 里的环境变量：
+
+```
+FNOS_MUSIC_DB=/usr/local/apps/@appdata/trim.music/db
+FNOS_PLAYLISTS_OUT=/vol1/1000/music/musicdl/.fnos-playlists.json
+```
+
+每 5 分钟刷一次，页面上「飞牛歌单」那块就是读这个文件。没配也不影响其他功能，只是那块是空的。
+
+---
+
+## 8. 日常维护
+
+```bash
+cd /opt/musicdl-web
+
+git pull                        # 更新代码
+bash deploy/restart.sh          # 或 systemctl restart musicdl-web
+
+tail -f data/musicdl.log        # musicdl 自己的日志（搜歌/下载细节）
+journalctl -u musicdl-web -f    # systemd 托管时看服务日志
+ls data/                        # musicdl.db 是任务/歌单/缓存库，备份它就够了
+```
+
+- 改 `frontend/` 下的页面**不用重启**，刷新浏览器即可（静态文件每次请求都从磁盘读）。
+- 改 `backend/` 下的 Python 代码需要重启。
+- 想清空所有历史：停服务后删 `data/musicdl.db*`，重启会自动建新库。
+
+---
+
+## 常见问题
+
+**浏览器打不开页面**
+先 `ss -lntp | grep 8778` 确认在监听，再查防火墙：`sudo ufw allow 8778/tcp`。如果 bind 是 `::` 而你是从纯 IPv4 网络访问，确认 `sysctl net.ipv6.bindv6only` 为 0。
+
+**搜索一直转圈或很慢**
+各平台接口偶发风控，单源 45 秒超时后会跳下一个源。整轮都失败就换几个源、隔一会儿再试。缓存命中时几乎立即返回。
+
+**下载失败，提示 403 / 空文件**
+部分平台的直链要求带 Referer。`backend/core/musicdl_client.py` 里的 `_SOURCE_REFERERS` 维护了已知源，新增源可以照着补一条。
+
+**下完了但飞牛音乐里看不到**
+确认该目录在飞牛的「共享库」范围内、文件属主是 `1000:1001`（`ls -l` 看一下），飞牛是 inotify 自动索引，通常几秒内出现；没有就手动点一次扫描。
+
+**内存不够 / 机器很小**
+`config.json` 里把 `max_downloads` 调成 1。2G 内存的机器够跑，但别同时开浏览器和下载。

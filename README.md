@@ -56,15 +56,44 @@ musicdl-web/
 分层约定：`api/` 只做协议转换，`core/` 不 import `api/`，`integrations/` 只跟外部系统打交道。
 前端不引入框架和打包器，新增页面就是 `frontend/*.html` + `frontend/js/*.js`。
 
-## 快速开始
+## 开始使用
+
+需要一台 Linux 机器（Ubuntu / Debian 都行），装好 Python 3.11 以上，并且能正常出网——搜歌、试听、下载都要访问各平台接口。
+
+**1. 拿代码、装依赖**
 
 ```bash
+git clone https://github.com/Eternal-Us/musicdl-web.git
+cd musicdl-web
+
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python deploy/serve.py        # 默认 0.0.0.0/:: 8778
+# 国内网络慢就加镜像：-i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-有 `certs/fullchain.pem` 和 `certs/privkey.pem` 就自动走 HTTPS，否则 HTTP。
+**2. 写配置**
+
+```bash
+cp config.example.json config.json
+```
+
+打开 `config.json`，至少要改 `library` 这一项，填你打算把歌存在哪（绝对路径，目录不存在会自动建）：
+
+```json
+"library": "/srv/music"
+```
+
+**3. 跑起来**
+
+```bash
+.venv/bin/python deploy/serve.py
+```
+
+看到 `[serve] http 监听 [::]:8778` 就说明起来了，浏览器打开 `http://<这台机器的IP>:8778`，搜一首歌试试。按 `Ctrl+C` 停。
+
+下完的文件会按 `歌手/歌名.flac` 的层级放进 `library` 目录。
+
+想让它常驻、开机自启，见 [docs/DEPLOY.md](docs/DEPLOY.md)——里面有 systemd 和 MCSM 两种挂法，选一个即可。
 
 ## 配置
 
