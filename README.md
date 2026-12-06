@@ -105,42 +105,35 @@ musicdl-web/
 
 ## 开始使用
 
-需要一台 Linux 机器（Ubuntu / Debian 都行），装好 Python 3.11 以上，并且能正常出网——搜歌、试听、下载都要访问各平台接口。
-
-**1. 拿代码、装依赖**
+**一键安装**（Debian / Ubuntu、RHEL 系、Arch 都可以）：
 
 ```bash
 git clone https://github.com/Eternal-Us/musicdl-web.git
 cd musicdl-web
+bash deploy/install.sh
+```
 
+脚本会问 5 件事：装到哪个目录、音乐库放哪、用哪个端口、怎么常驻（systemd / MCSM / 只跑一次）、要不要 HTTPS。
+装系统依赖、建虚拟环境、写 `config.json`、挂服务、健康检查都由它完成；已有 `config.json` 会先备份再合并，不会覆盖你改过的值。
+
+```bash
+bash deploy/install.sh --yes                    # 全部用默认值，不提问
+bash deploy/install.sh --dry-run                # 只打印会做什么
+bash deploy/install.sh --uninstall              # 停服务、删 unit，保留数据
+bash deploy/install.sh --port 9000 --library /srv/music   # 常用参数
+```
+
+**手动安装**（想自己控制每一步）：
+
+```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-# 国内网络慢就加镜像：-i https://pypi.tuna.tsinghua.edu.cn/simple
+.venv/bin/pip install -r requirements.txt    # 慢就加 -i https://pypi.tuna.tsinghua.edu.cn/simple
+cp config.example.json config.json           # 至少改 library
+.venv/bin/python deploy/serve.py             # 看到 [serve] 监听 [::]:8778 就算起来了
 ```
 
-**2. 写配置**
-
-```bash
-cp config.example.json config.json
-```
-
-打开 `config.json`，至少要改 `library` 这一项，填你打算把歌存在哪（绝对路径，目录不存在会自动建）：
-
-```json
-"library": "/srv/music"
-```
-
-**3. 跑起来**
-
-```bash
-.venv/bin/python deploy/serve.py
-```
-
-看到 `[serve] http 监听 [::]:8778` 就说明起来了，浏览器打开 `http://<这台机器的IP>:8778`，搜一首歌试试。按 `Ctrl+C` 停。
-
-下完的文件会按 `歌手/歌名.flac` 的层级放进 `library` 目录。
-
-想让它常驻、开机自启，见 [docs/DEPLOY.md](docs/DEPLOY.md)——里面有 systemd 和 MCSM 两种挂法，选一个即可。
+浏览器打开 `http://<这台机器的IP>:8778`，搜一首歌试试。下完的文件按 `歌手/歌名.flac` 放进 `library`。
+想常驻、开机自启、配 HTTPS，见 [docs/DEPLOY.md](docs/DEPLOY.md)。
 
 ## 配置
 

@@ -20,7 +20,10 @@ def _env_path(name: str, default: Path | str) -> Path:
 
 class Settings:
     def __init__(self) -> None:
-        self.root = _env_path("MUSICDL_WEB_ROOT", "/opt/musicdl-web")
+        # 项目根：默认按本文件位置推导（backend/core/settings.py 的上两级），
+        # 这样在任何目录下直接跑 deploy/serve.py 都能找到同级的 config.json
+        _here = Path(__file__).resolve().parents[2]
+        self.root = _env_path("MUSICDL_WEB_ROOT", _here)
         self._cfg = self._load_config(self.root / "config.json")
 
         # 数据目录：运行期生成的缓存、任务库、临时下载，全部在自己名下
