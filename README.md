@@ -1,6 +1,6 @@
 # musicdl-web
 
-把 [musicdl](https://pypi.org/project/musicdl/) 包成一套 Web 服务：多平台搜歌、试听、下载，
+基于 [musicdl](https://pypi.org/project/musicdl/) 的一套 Web 服务：多平台搜歌、试听、下载，
 下完直接落进 fnOS「飞牛音乐」的音乐库目录，由飞牛自己索引。
 
 - 后端：FastAPI + uvicorn，单进程（musicdl 有全局状态，不开多 worker）
