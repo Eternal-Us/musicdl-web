@@ -1,0 +1,92 @@
+# musicdl-web
+
+把 [musicdl](https://pypi.org/project/musicdl/) 包成一套 Web 服务：多平台搜歌、试听、下载，
+下完直接落进 fnOS「飞牛音乐」的音乐库目录，由飞牛自己索引。
+
+- 后端：FastAPI + uvicorn，单进程（musicdl 有全局状态，不开多 worker）
+- 前端：原生 HTML/CSS/ES module，无构建步骤，由后端直接托管
+- 部署：MCSM 实例（`/opt/musicdl-web`），systemd 之外的第二条启动路径
+
+## 目录结构
+
+```
+musicdl-web/
+├── backend/                 服务端
+│   ├── app.py               入口：路由装配、静态目录、健康检查、启动清理
+│   ├── api/                 路由层（薄，只做参数处理和返回）
+│   │   ├── source.py        GET  /api/sources
+│   │   ├── search.py        搜索 + SSE 流式搜索
+│   │   ├── task.py          下载任务
+│   │   ├── preview.py       试听（Range 透传）
+│   │   └── playlist.py      歌单：保存、下载、批次、飞牛歌单
+│   ├── core/                业务层
+│   │   ├── settings.py      配置（config.json + MUSICDL_* 环境变量）
+│   │   ├── db.py            SQLite（WAL）
+│   │   ├── sources.py       音源目录与默认源
+│   │   ├── musicdl_client.py musicdl 适配层（搜索、下载、试听地址、歌单解析）
+│   │   ├── playlist_harvest.py 歌单链接快速抓取（网易云）
+│   │   ├── tasks.py         下载任务线程池
+│   │   └── batches.py       批量任务（歌单下载、文本导入）
+│   └── integrations/
+│       └── fnos.py          飞牛音乐库目录、歌单快照
+├── frontend/                静态页面（直接是 web 根目录）
+│   ├── index.html           搜索
+│   ├── playlists.html       歌单
+│   ├── downloads.html       下载队列与历史
+│   ├── css/page.css
+│   ├── js/{app,pl,dl,common}.js
+│   └── design-system/       透镜玻璃设计系统（mcpanel 项目原样引入，未改动）
+├── deploy/
+│   ├── run.sh               MCSM 启动脚本
+│   ├── serve.py             双栈 socket + uvicorn（IPv6/IPv4）
+│   ├── restart.sh           按端口重启
+│   ├── reload-cert.sh       换证书后校验并重启
+│   ├── mcsm_ctl.py          MCSM daemon 控制（start/stop/restart/status）
+│   ├── legacy-mcsm-instance.py  面板 API 不可用时的备用建档方式
+│   └── fnos/                飞牛侧导出脚本与 cron
+├── docs/
+│   ├── API.md
+│   └── DEPLOY.md
+├── tools/check_pages.py     页面冒烟检查（playwright，可选）
+├── config.json              运行期配置
+├── requirements.txt
+└── requirements-dev.txt
+```
+
+分层约定：`api/` 只做协议转换，`core/` 不 import `api/`，`integrations/` 只跟外部系统打交道。
+前端不引入框架和打包器，新增页面就是 `frontend/*.html` + `frontend/js/*.js`。
+
+## 快速开始
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python deploy/serve.py        # 默认 0.0.0.0/:: 8778
+```
+
+有 `certs/fullchain.pem` 和 `certs/privkey.pem` 就自动走 HTTPS，否则 HTTP。
+
+## 配置
+
+`config.json`（环境变量优先，键名与下表中的一致）：
+
+| 键 | 环境变量 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| `bind` | `MUSICDL_HOST` | `::` | 监听地址，默认双栈 |
+| `port` | `MUSICDL_PORT` | `8778` | 端口 |
+| `library` | `MUSICDL_LIBRARY_DIR` | `/mnt/fnos-music` | 音乐库目录（NFS） |
+| `search_size` | `MUSICDL_SEARCH_SIZE` | `10` | 单源返回条数 |
+| `source_timeout` | `MUSICDL_SOURCE_TIMEOUT` | `90` | 单源搜索超时 |
+| `cache_ttl` | `MUSICDL_CACHE_TTL` | `1800` | 搜索缓存秒数 |
+| `max_downloads` | `MUSICDL_MAX_DOWNLOADS` | `2` | 并发下载数 |
+| `playlist_limit` | `MUSICDL_PLAYLIST_LIMIT` | `300` | 单歌单最多导入首数 |
+
+其它：`MUSICDL_WEB_ROOT`（项目根）、`MUSICDL_DB`、`MUSICDL_TLS_CERT`、`MUSICDL_TLS_KEY`、`MUSICDL_FRONTEND_DIR`。
+
+## 接口
+
+见 [docs/API.md](docs/API.md)。部署与证书见 [docs/DEPLOY.md](docs/DEPLOY.md)。
+
+## 许可
+
+PolyForm Noncommercial License 1.0.0，见 [LICENSE](LICENSE)。依赖的 musicdl 同样是该许可。

@@ -1,0 +1,2 @@
+# 每 5 分钟把飞牛音乐的歌单导出成 JSON，供 musicdl-web 读取
+*/5 * * * * root /usr/bin/python3 /usr/local/bin/fnos-playlists-export.py >/dev/null 2>&1

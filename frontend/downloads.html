@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载 · musicdl</title>
+<link rel="stylesheet" href="design-system/tokens.css?v=12">
+<link rel="stylesheet" href="design-system/components.css?v=12">
+<link rel="stylesheet" href="css/page.css?v=12">
+</head>
+<body class="lg-stage home" data-scene="grid">
+<div class="app">
+  <header class="top">
+    <div class="wrap topInner">
+      <div class="brand">
+        <span class="brandMark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>
+          </svg>
+        </span>
+        <div><b>musicdl</b><small>Lens · 下载</small></div>
+      </div>
+      <nav class="navLinks" aria-label="页面">
+        <a class="navLink" href="/">搜索</a>
+        <a class="navLink" href="/playlists.html">歌单</a>
+        <a class="navLink" href="/downloads.html" aria-current="page">下载</a>
+      </nav>
+      <div class="topRight">
+        <div class="sceneTabs" id="sceneTabs" aria-label="背景场景"></div>
+        <div class="live" data-glass="chip">
+          <span class="dot" id="statusDot"></span><span id="statusText">连接中…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero heroSmall">
+      <h1>下载队列和历史</h1>
+    </section>
+
+    <section class="block" id="queueBlock" data-active="0">
+      <div class="secHead">
+        <h2 id="queueHead">进行中</h2>
+        <div class="hint" id="queueHint"></div>
+        <button type="button" class="ghostBtn" id="reloadBtn">刷新</button>
+      </div>
+      <div class="dlList" id="queue"></div>
+    </section>
+
+    <section class="block" id="historyBlock">
+      <div class="secHead">
+        <h2 id="historyHead">下载历史</h2>
+        <div class="qFilter" id="histFilter" role="group" aria-label="状态筛选">
+          <button type="button" class="qChip" data-f="all" aria-pressed="true">全部</button>
+          <button type="button" class="qChip" data-f="done" aria-pressed="false">完成</button>
+          <button type="button" class="qChip" data-f="error" aria-pressed="false">失败</button>
+        </div>
+      </div>
+      <div class="dlList" id="history"></div>
+      <div class="plActions">
+        <button type="button" class="moreBtn" id="moreBtn" hidden>加载更多</button>
+      </div>
+    </section>
+  </main>
+</div>
+<script type="module" src="js/dl.js?v=12"></script>
+</body>
+</html>

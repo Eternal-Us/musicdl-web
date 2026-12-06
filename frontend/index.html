@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e6edef">
+<title>musicdl · 透镜音乐搜索</title>
+<link rel="stylesheet" href="design-system/tokens.css?v=12">
+<link rel="stylesheet" href="design-system/components.css?v=12">
+<link rel="stylesheet" href="css/page.css?v=12">
+</head>
+<body class="lg-stage home" data-scene="grid">
+<div class="app">
+  <header class="top">
+    <div class="wrap topInner">
+      <div class="brand">
+        <span class="brandMark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>
+          </svg>
+        </span>
+        <div><b>musicdl</b><small>Lens · 音乐搜索与入库</small></div>
+      </div>
+      <nav class="navLinks" aria-label="页面">
+        <a class="navLink" href="/" aria-current="page">搜索</a>
+        <a class="navLink" href="/playlists.html">歌单</a>
+        <a class="navLink" href="/downloads.html">下载</a>
+      </nav>
+      <div class="topRight">
+        <div class="sceneTabs" id="sceneTabs" aria-label="背景场景"></div>
+        <div class="live" data-glass="chip">
+          <span class="dot" id="statusDot"></span><span id="statusText">连接中…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1 id="heroTitle">搜一首歌，把每个平台的版本都取回来</h1>
+
+      <form class="search" id="searchForm" data-glass="panel" autocomplete="off">
+        <input id="q" name="q" type="search" placeholder="歌名 / 歌手 / 专辑，例如：晴天 周杰伦" required>
+        <div class="searchBtnHost" id="searchBtnHost"></div>
+      </form>
+
+      <div class="sources" id="sources" aria-label="音源选择"></div>
+      <div class="histRow" id="histRow" aria-label="搜索历史"></div>
+    </section>
+
+    <section class="block" id="resultsBlock" hidden>
+      <div class="secHead">
+        <h2>搜索结果</h2>
+        <div class="qFilter" id="qFilter" role="group" aria-label="音质过滤"></div>
+        <div class="pickBar" id="pickBar" hidden>
+          <label class="pickAll"><input type="checkbox" id="pickAll"> 全选</label>
+          <button type="button" class="bulkDl" id="bulkDl" disabled>下载选中</button>
+        </div>
+        <div class="hint" id="resultHint"></div>
+      </div>
+      <div class="songGrid" id="songGrid"></div>
+      <div class="empty" id="emptyTip" hidden>没有结果</div>
+    </section>
+
+    <section class="block" id="tasksBlock" hidden>
+      <div class="secHead">
+        <h2>下载队列</h2>
+        <div class="hint" id="taskHint"></div>
+      </div>
+      <div class="taskList" id="taskList"></div>
+    </section>
+  </main>
+
+  <footer class="player" id="player" data-glass="panel" hidden>
+    <div class="wrap playerInner">
+      <div class="pInfo">
+        <div class="pTitle" id="pTitle">—</div>
+        <div class="pMeta" id="pMeta"></div>
+      </div>
+      <div class="pBtnHost" id="pBtnHost"></div>
+      <div class="pSeek">
+        <span id="pCur">0:00</span>
+        <input type="range" id="pRange" min="0" max="1000" value="0" step="1" aria-label="播放进度">
+        <span id="pDur">0:00</span>
+      </div>
+      <div class="pBadge" id="pBadge"></div>
+      <button class="pClose" id="pClose" aria-label="关闭播放器">×</button>
+    </div>
+    <audio id="audio" preload="none"></audio>
+  </footer>
+</div>
+
+<script type="module" src="js/app.js?v=12"></script>
+</body>
+</html>
