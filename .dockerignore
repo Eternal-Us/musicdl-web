@@ -1,0 +1,14 @@
+.git
+.gitignore
+.gitattributes
+.venv
+__pycache__
+*.pyc
+build
+data
+logs
+certs
+music
+docs/screenshots
+*.tgz
+*.png

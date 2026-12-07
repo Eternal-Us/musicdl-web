@@ -118,6 +118,15 @@ bash deploy/install.sh --uninstall              # 停服务、删 unit，保留�
 bash deploy/install.sh --port 9000 --library /srv/music   # 常用参数
 ```
 
+**Docker**（部署脚本之外的另一条路）：
+
+```bash
+cd deploy
+MUSIC_DIR=/srv/music docker compose up -d
+```
+
+镜像基于 `python:3.12-slim`，自带 ffmpeg，容器内以 uid 1000 运行；挂进来的音乐库目录属主建议 `1000:1001`（NFS 的 `all_squash` 一般就是这个）。数据落在 `deploy/data`，证书放 `deploy/certs`（有 `fullchain.pem` + `privkey.pem` 就自动走 https）。国内构建慢的话加 `--build-arg APT_MIRROR=mirrors.aliyun.com --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple`。
+
 **手动安装**（想自己控制每一步）：
 
 ```bash

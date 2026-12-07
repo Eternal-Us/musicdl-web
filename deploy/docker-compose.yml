@@ -1,0 +1,27 @@
+services:
+  musicdl-web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        UID: ${APP_UID:-1000}
+        GID: ${APP_GID:-1000}
+    image: musicdl-web:0.1.1
+    container_name: musicdl-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8778}:8778"
+    environment:
+      MUSICDL_LIBRARY_DIR: /music
+      MUSICDL_PORT: "8778"
+      MUSICDL_MAX_DOWNLOADS: ${APP_MAX_DOWNLOADS:-2}
+      TZ: Asia/Shanghai
+    volumes:
+      # 音乐库：宿主机目录挂进来，容器往里写 歌手/歌名.flac
+      - ${MUSIC_DIR:-./music}:/music
+      # 数据（SQLite、日志、临时下载），不要删
+      - ./data:/app/data
+      # 证书（可选）：放了 fullchain.pem + privkey.pem 就自动走 https
+      - ./certs:/app/certs
+    # 想用 config.json 改参数时，先创建文件再取消下面这行注释（文件不存在时 Docker 会建成目录）
+    # - ./config.json:/app/config.json:ro

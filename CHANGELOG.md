@@ -2,6 +2,15 @@
 
 按版本记录改了什么，方便你判断要不要升级。
 
+## 0.1.1
+
+- 项目改名「音流」，页面字标与标题、README、仓库描述同步更新。
+- 新增 Docker 部署：`deploy/Dockerfile` + `deploy/docker-compose.yml`，镜像自带 ffmpeg、以非 root 运行、带 healthcheck；国内构建可用 `APT_MIRROR` / `PIP_INDEX_URL` 构建参数换源。
+- 一键安装脚本 `deploy/install.sh`：装依赖、建虚拟环境、写配置、挂 systemd、健康检查，已装过则走 `git pull`。
+- 修复：`serve.py` / `settings.py` 之前必须靠环境变量才知道项目根目录，直接运行会读到别处的 `config.json`。
+- 修复：`run.sh` 不再覆盖 `config.json` 里的音乐库路径。
+- 演示站（GitHub Pages）补齐全部 57 个音源，「更多音源」数字与真实部署一致。
+
 ## 0.1.0
 
 第一个可用版本：把 musicdl 包成一个常驻 Web 服务，搜索→试听→下载→落进飞牛音乐库。
