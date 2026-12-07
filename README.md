@@ -1,6 +1,6 @@
 # 音流 · musicdl-web
 
-音流是一个基于 [musicdl](https://pypi.org/project/musicdl/) 的音乐下载网页版，文件按 `歌手/歌名` 落进你的音乐库。挂在飞牛 NAS 上，下完就出现在飞牛音乐里。
+音流是一个基于 [musicdl](https://pypi.org/project/musicdl/) 的音乐下载网页版，文件按 `歌手/歌名` 存入你的音乐库。挂在飞牛 NAS 上，下完就出现在飞牛音乐里。
 
 - 想先看效果：<https://eternal-us.github.io/musicdl-web/>，静态演示。无实际功能
 - 部署：[docs/DEPLOY.md](docs/DEPLOY.md)，或者直接用一键脚本（下面有）
@@ -31,7 +31,7 @@ QQ、网易云、酷我、咪咕、酷狗、汽水、B 站、TIDAL、Spotify、A
 - **排布克制**：内容单列居中，最大宽度 1180px，留白靠间距而不是分割线；中文用系统字体，数字和格式标签用等宽体做对齐。
 - **零构建**：原生 HTML / CSS / ES module，没有框架和打包器，改完刷新即生效；无 WebGL 的浏览器自动回落到 CSS 玻璃，布局不塌。
 
-同一个页面的三套背景：
+三套背景：
 
 **流光**
 
@@ -110,7 +110,7 @@ cd musicdl-web
 bash deploy/install.sh
 ```
 
-脚本会问 5 件事：装到哪个目录、音乐库放哪、用哪个端口、怎么常驻（systemd / MCSM / 只跑一次）、要不要 HTTPS。
+脚本分5步：安装目录、音乐库地址、选择端口、部署方式（systemd / MCSM / 只跑一次）、加密HTTPS。
 装系统依赖、建虚拟环境、写 `config.json`、挂服务、健康检查都由它完成；已有 `config.json` 会先备份再合并，不会覆盖你改过的值。
 
 ```bash
