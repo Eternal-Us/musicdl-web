@@ -230,10 +230,12 @@ FNOS_PLAYLISTS_OUT=/vol1/1000/music/musicdl/.fnos-playlists.json
 
 ```bash
 cd deploy
+mkdir -p data certs
+sudo chown -R 1000:1001 data certs
 MUSIC_DIR=/vol1/1000/music docker compose up -d
 ```
 
-- 容器内 uid/gid 默认 1000，和 NFS 的 `all_squash` 对得上；宿主目录属主不对会写不进去，改 `APP_UID/APP_GID` 或直接 `chown 1000:1001 目录`。
+- 容器内 uid/gid 默认 1000（构建参数 `UID/GID`，`docker compose build --build-arg UID=...`），和 NFS 的 `all_squash` 对得上。**`data`、`certs` 和 `MUSIC_DIR` 三处宿主机目录的属主都要是 1000:1001**，否则容器启动就会报 `PermissionError: '/app/data/tmp'`。
 - `MUSIC_DIR` 是宿主音乐库路径，`./data` 存 SQLite 和日志，`./certs` 放证书（有证书自动 https）。
 - 端口默认 8778，改 `APP_PORT`。
 - 国内构建慢：`docker compose build --build-arg APT_MIRROR=mirrors.aliyun.com --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple`。

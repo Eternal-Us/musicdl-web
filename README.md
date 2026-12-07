@@ -122,10 +122,12 @@ bash deploy/install.sh --port 9000 --library /srv/music   # 常用参数
 
 ```bash
 cd deploy
+mkdir -p data certs
+sudo chown -R 1000:1001 data certs        # 容器里是 uid 1000，目录属主不对会写不进去
 MUSIC_DIR=/srv/music docker compose up -d
 ```
 
-镜像基于 `python:3.12-slim`，自带 ffmpeg，容器内以 uid 1000 运行；挂进来的音乐库目录属主建议 `1000:1001`（NFS 的 `all_squash` 一般就是这个）。数据落在 `deploy/data`，证书放 `deploy/certs`（有 `fullchain.pem` + `privkey.pem` 就自动走 https）。国内构建慢的话加 `--build-arg APT_MIRROR=mirrors.aliyun.com --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple`。
+镜像基于 `python:3.12-slim`，自带 ffmpeg，容器内以 uid 1000 运行；挂进来的音乐库目录属主也建议 `1000:1001`（NFS 的 `all_squash` 一般就是这个），证书文件要能被 uid 1000 读到。数据落在 `deploy/data`，证书放 `deploy/certs`（有 `fullchain.pem` + `privkey.pem` 就自动走 https）。国内构建慢的话加 `--build-arg APT_MIRROR=mirrors.aliyun.com --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple`。
 
 **手动安装**（想自己控制每一步）：
 
