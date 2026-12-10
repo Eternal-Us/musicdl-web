@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +15,7 @@ from backend.core.sources import DEFAULT_SOURCES
 from backend.core.tasks import submit_download
 
 _executor = ThreadPoolExecutor(max_workers=1)
+BATCH_WORKERS = int(os.environ.get("MUSICDL_BATCH_WORKERS", "6"))
 LOSSLESS_EXT = {"flac", "wav", "ape", "alac", "wv", "tta", "dsf", "dff", "aiff", "dsd"}
 _SPLIT = re.compile(r"\s+[-–—]\s+|\t+|\s{2,}")
 
@@ -67,50 +70,86 @@ def _run(
     list_id: str | None = None,
     orig_indexes: list[int] | None = None,
 ) -> None:
-    done = failed = 0
+    total = len(items)
+    lock = threading.Lock()
+    counter = {"done": 0, "failed": 0}
+    cursor = {"pos": 0}
 
     def mark(pos: int, **fields: Any) -> None:
-        db.batch_item_set(batch_id, pos, **fields)
-        if list_id is not None:
-            orig = orig_indexes[pos] if orig_indexes else pos
-            keep = {k: v for k, v in fields.items() if k in {"status", "task_id", "song_key"}}
-            db.list_item_update(list_id, orig, **keep)
+        with lock:
+            db.batch_item_set(batch_id, pos, **fields)
+            if list_id is not None:
+                orig = orig_indexes[pos] if orig_indexes else pos
+                keep = {k: v for k, v in fields.items() if k in {"status", "task_id", "song_key"}}
+                db.list_item_update(list_id, orig, **keep)
 
-    total = len(items)
-    for pos, item in enumerate(items):
-        # 暂停/取消：每首开始前检查一次批次状态
+    def wait_if_paused(pos: int) -> bool:
+        """暂停时就地等；被取消返回 False。"""
         while True:
             cur = db.batch_get(batch_id) or {}
             st = cur.get("status")
             if st == "canceled":
                 db.batch_update(batch_id, status="canceled", message=f"已取消（{pos}/{total}）")
-                return
+                return False
             if st == "paused":
                 db.batch_update(batch_id, message=f"已暂停（{pos}/{total}）")
                 time.sleep(1)
                 continue
-            break
-        mark(pos, status="searching", message="搜索中")
-        db.batch_update(batch_id, status="running", message=f"搜索中 {pos + 1}/{total}：{item.get('name', '')}")
-        song, keyword = resolve_one(item.get("name", ""), item.get("singers", ""), sources)
-        if not song:
-            failed += 1
-            mark(pos, status="failed", message="没搜到")
-        else:
-            try:
-                task_id = submit_download(song, keyword=keyword, title=item.get("name"))
-                done += 1
-                mark(pos, status="queued", task_id=task_id, song_key=song.get("key"))
-            except Exception as exc:  # pragma: no cover
-                failed += 1
-                mark(pos, status="failed", message=str(exc)[:120])
-        db.batch_update(batch_id, done=done, failed=failed, message=f"已提交 {done} 首 / 失败 {failed} 首")
+            return True
+
+    def worker() -> None:
+        while True:
+            with lock:
+                if cursor["pos"] >= total:
+                    return
+                pos = cursor["pos"]
+                cursor["pos"] += 1
+            item = items[pos]
+            if not wait_if_paused(pos):
+                return
+            mark(pos, status="searching", message="搜索中")
+            with lock:
+                db.batch_update(
+                    batch_id, status="running", message=f"搜索中 {pos + 1}/{total}：{item.get('name', '')}"
+                )
+            song, keyword = resolve_one(item.get("name", ""), item.get("singers", ""), sources)
+            if not song:
+                with lock:
+                    counter["failed"] += 1
+                mark(pos, status="failed", message="没搜到")
+            else:
+                try:
+                    task_id = submit_download(song, keyword=keyword, title=item.get("name"))
+                    with lock:
+                        counter["done"] += 1
+                    mark(pos, status="queued", task_id=task_id, song_key=song.get("key"))
+                except Exception as exc:  # pragma: no cover
+                    with lock:
+                        counter["failed"] += 1
+                    mark(pos, status="failed", message=str(exc)[:120])
+            with lock:
+                db.batch_update(
+                    batch_id,
+                    done=counter["done"],
+                    failed=counter["failed"],
+                    message=f"已提交 {counter['done']} 首 / 失败 {counter['failed']} 首",
+                )
+
+    workers = max(1, min(BATCH_WORKERS, total))
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(workers)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    if (db.batch_get(batch_id) or {}).get("status") == "canceled":
+        return
     db.batch_update(
         batch_id,
         status="done",
-        done=done,
-        failed=failed,
-        message=f"完成：{done} 首已提交下载 / {failed} 首失败",
+        done=counter["done"],
+        failed=counter["failed"],
+        message=f"完成：{counter['done']} 首已提交下载 / {counter['failed']} 首失败",
     )
 
 
