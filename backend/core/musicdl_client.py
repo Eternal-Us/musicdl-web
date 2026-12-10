@@ -12,6 +12,7 @@ musicdl 是给命令行设计的，塞进服务进程要处理四件事：
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import threading
@@ -204,6 +205,24 @@ def recall(key: str) -> SongInfo | None:
 
 
 # ----------------------------------------------------------------- 搜索
+SOURCE_GAP = float(os.environ.get("MUSICDL_SOURCE_GAP", "0.5"))
+_gap_lock = threading.Lock()
+_gap_next: dict[str, float] = {}
+
+
+def _throttle(source: str) -> None:
+    """同一个源两次请求之间至少隔 SOURCE_GAP 秒（多线程共用）。"""
+    if SOURCE_GAP <= 0:
+        return
+    with _gap_lock:
+        now = time.monotonic()
+        at = _gap_next.get(source, 0.0)
+        wait = at - now
+        _gap_next[source] = max(now, at) + SOURCE_GAP
+    if wait > 0:
+        time.sleep(wait)
+
+
 def search_source(source: str, keyword: str, use_cache: bool = True) -> dict[str, Any]:
     """搜一个源，返回 {source, songs, elapsed, cached, error}。"""
     if use_cache:
@@ -211,6 +230,7 @@ def search_source(source: str, keyword: str, use_cache: bool = True) -> dict[str
         if cached is not None:
             return {"source": source, "songs": cached, "elapsed": 0, "cached": True, "error": None}
 
+    _throttle(source)
     t0 = time.time()
     try:
         client = client_for(source)

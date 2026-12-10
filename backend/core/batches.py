@@ -15,7 +15,7 @@ from backend.core.sources import DEFAULT_SOURCES
 from backend.core.tasks import submit_download
 
 _executor = ThreadPoolExecutor(max_workers=1)
-BATCH_WORKERS = int(os.environ.get("MUSICDL_BATCH_WORKERS", "6"))
+BATCH_WORKERS = int(os.environ.get("MUSICDL_BATCH_WORKERS", "3"))
 LOSSLESS_EXT = {"flac", "wav", "ape", "alac", "wv", "tta", "dsf", "dff", "aiff", "dsd"}
 _SPLIT = re.compile(r"\s+[-–—]\s+|\t+|\s{2,}")
 
