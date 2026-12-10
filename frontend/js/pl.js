@@ -77,7 +77,7 @@ try {
 } catch (err) { console.warn('scene tabs unavailable', err); }
 
 /* ---------------- state ---------------- */
-const state = { kind: 'text', lists: [], expanded: new Set(), fnos: null, openFnos: new Set(), batchTimer: 0 };
+const state = { kind: 'text', lists: [], expanded: new Set(), fnos: null, openFnos: new Set(), batchTimer: 0, sources: new Set(), allSources: [] };
 
 /* ---------------- health ---------------- */
 async function boot() {
@@ -191,7 +191,7 @@ function renderLists() {
         const res = await fetch(`/api/lists/${rec.id}/download`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({}),
+          body: JSON.stringify(withSources({})),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `提交失败 ${res.status}`);
@@ -269,7 +269,7 @@ async function fillTracks(listId, box) {
       const res = await fetch(`/api/lists/${listId}/download`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ indexes }),
+        body: JSON.stringify(withSources({ indexes })),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `提交失败 ${res.status}`);
@@ -414,6 +414,58 @@ function fillFnosTracks(card, box, pl) {
   }
 }
 
+/* ---------------- 音源选择 ---------------- */
+function withSources(payload) {
+  const picked = [...state.sources];
+  return picked.length ? { ...payload, sources: picked } : payload;
+}
+
+async function loadSources() {
+  const box = $('#srcPick');
+  try {
+    const res = await fetch('/api/sources');
+    const data = await res.json();
+    state.allSources = data.sources || [];
+    const defaults = data.defaults || [];
+    state.sources = new Set(defaults);
+    box.innerHTML = '<span class="srcPickLabel">下载音源</span>';
+    const extra = [];
+    for (const item of state.allSources) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'qChip' + (state.sources.has(item.name) ? ' on' : '');
+      b.textContent = (state.sources.has(item.name) ? '✓ ' : '') + (item.label || item.name);
+      b.title = item.name;
+      b.addEventListener('click', () => {
+        if (state.sources.has(item.name)) {
+          if (state.sources.size <= 1) { toast('至少留一个音源'); return; }
+          state.sources.delete(item.name);
+        } else {
+          state.sources.add(item.name);
+        }
+        b.className = 'qChip' + (state.sources.has(item.name) ? ' on' : '');
+        b.textContent = (state.sources.has(item.name) ? '✓ ' : '') + (item.label || item.name);
+      });
+      box.append(b);
+      if (!state.sources.has(item.name)) { b.hidden = true; extra.push(b); }
+    }
+    if (extra.length) {
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'qChip more';
+      more.textContent = `更多音源 +${extra.length}`;
+      more.addEventListener('click', () => {
+        const show = extra[0].hidden;
+        for (const b of extra) b.hidden = !show;
+        more.textContent = show ? '收起音源' : `更多音源 +${extra.length}`;
+      });
+      box.append(more);
+    }
+  } catch (err) {
+    box.innerHTML = '<span class="srcPickLabel">下载音源</span><span class="hint">音源加载失败</span>';
+  }
+}
+
 /* ---------------- 下载进度 ---------------- */
 async function refreshBatches() {
   let data;
@@ -438,6 +490,31 @@ async function refreshBatches() {
     const finished = (b.done || 0) + (b.failed || 0);
     st.textContent = b.status === 'done' ? `${b.done}/${b.total}` : `${finished}/${b.total}`;
     $('.tBar i', row).style.width = `${Math.round((finished / Math.max(1, b.total)) * 100)}%`;
+    if (b.status === 'running' || b.status === 'paused') {
+      const ctl = document.createElement('div');
+      ctl.className = 'tCtl';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pillBtn';
+      btn.textContent = b.status === 'paused' ? '继续' : '暂停';
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          const act = b.status === 'paused' ? 'resume' : 'pause';
+          const r = await fetch(`/api/batches/${b.id}/${act}`, { method: 'POST' });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.detail || `失败 ${r.status}`);
+          toast(act === 'pause' ? '已暂停' : '继续下载');
+          refreshBatches();
+        } catch (err) {
+          toast(String(err.message || err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+      ctl.append(btn);
+      row.append(ctl);
+    }
     box.append(row);
   }
   $('#batchHint').textContent = running ? '进行中…' : '';
@@ -454,6 +531,7 @@ $('#saveBtn').addEventListener('click', (e) => { e.preventDefault(); saveList();
 $('#fnosReload').addEventListener('click', () => loadFnos());
 
 boot();
+loadSources();
 loadLists();
 loadFnos();
 refreshBatches();

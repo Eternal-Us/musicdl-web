@@ -377,3 +377,10 @@ body[data-scene="ocean"] .dlName{color:#f2f8fd}
 body[data-scene="ocean"] .dlSub,
 body[data-scene="ocean"] .dlTime{color:rgba(226,240,250,.66)}
 body[data-scene="ocean"] .dlLink{color:#bfe6f8}
+
+/* 歌单页：音源选择 */
+.srcPick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 14px}
+.srcPickLabel{font-size:13px;color:var(--lg-color-text-2, #5d626b);margin-right:2px}
+.srcPick .qChip{font-size:12.5px;padding:5px 12px}
+.task .tCtl{margin-left:10px;flex:none}
+.task .tCtl .pillBtn{font-size:12.5px;padding:4px 12px}

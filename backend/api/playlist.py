@@ -107,6 +107,28 @@ def download_list(list_id: str, req: ListDownload) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/batches/{batch_id}/pause")
+def pause_batch(batch_id: str) -> dict:
+    rec = db.batch_get(batch_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="批次不存在")
+    if rec.get("status") not in ("running", "queued"):
+        raise HTTPException(status_code=400, detail="这个批次已经结束")
+    db.batch_update(batch_id, status="paused", message="已暂停")
+    return {"ok": True, "status": "paused"}
+
+
+@router.post("/batches/{batch_id}/resume")
+def resume_batch(batch_id: str) -> dict:
+    rec = db.batch_get(batch_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="批次不存在")
+    if rec.get("status") != "paused":
+        raise HTTPException(status_code=400, detail="这个批次没在暂停")
+    db.batch_update(batch_id, status="running", message="继续下载")
+    return {"ok": True, "status": "running"}
+
+
 @router.get("/batches")
 def list_batches(limit: int = 20, list_id: str | None = None) -> dict:
     return {"batches": db.batch_list(limit=max(1, min(limit, 100)), list_id=list_id)}

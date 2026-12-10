@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -77,6 +78,18 @@ def _run(
 
     total = len(items)
     for pos, item in enumerate(items):
+        # 暂停/取消：每首开始前检查一次批次状态
+        while True:
+            cur = db.batch_get(batch_id) or {}
+            st = cur.get("status")
+            if st == "canceled":
+                db.batch_update(batch_id, status="canceled", message=f"已取消（{pos}/{total}）")
+                return
+            if st == "paused":
+                db.batch_update(batch_id, message=f"已暂停（{pos}/{total}）")
+                time.sleep(1)
+                continue
+            break
         mark(pos, status="searching", message="搜索中")
         db.batch_update(batch_id, status="running", message=f"搜索中 {pos + 1}/{total}：{item.get('name', '')}")
         song, keyword = resolve_one(item.get("name", ""), item.get("singers", ""), sources)
