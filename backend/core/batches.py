@@ -7,7 +7,7 @@ import re
 import threading
 import time
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 from backend.core import db, musicdl_client
@@ -43,24 +43,35 @@ RESOLVE_TIMEOUT = 45
 
 
 def resolve_one(name: str, singers: str, sources: list[str]) -> tuple[dict[str, Any] | None, str]:
+    """并发搜所有选中音源，汇总后按（无损 > 比特率 > 体积）挑最好的一首。"""
     keyword = f"{name} {singers}".strip()
-    for source in sources:
-        try:
-            result = musicdl_client.search_source_bounded(source, keyword, timeout=RESOLVE_TIMEOUT)
-        except Exception:
-            continue
-        songs = [s for s in (result.get("songs") or []) if s.get("url")]
-        if not songs:
-            continue
-        songs.sort(key=_score)
-        best = songs[0]
-        if singers:
-            wanted = {x.lower() for x in re.split(r"[/、,&]", singers) if x.strip()}
-            hit = [s for s in songs if wanted & {x.lower() for x in (s.get("singers") or [])}]
-            if hit:
-                best = hit[0]
-        return best, keyword
-    return None, keyword
+    picked_sources = sources or list(DEFAULT_SOURCES)
+    pool = ThreadPoolExecutor(max_workers=max(1, len(picked_sources)))
+    songs: list[dict[str, Any]] = []
+    try:
+        futures = [
+            pool.submit(musicdl_client.search_source_bounded, src, keyword, RESOLVE_TIMEOUT)
+            for src in picked_sources
+        ]
+        for future in as_completed(futures):
+            try:
+                result = future.result()
+            except Exception:
+                continue
+            songs.extend([s for s in (result.get("songs") or []) if s.get("url")])
+    finally:
+        pool.shutdown(wait=True)
+
+    if not songs:
+        return None, keyword
+    songs.sort(key=lambda s: (_score(s), -int(s.get("file_size_bytes") or 0)))
+    best = songs[0]
+    if singers:
+        wanted = {x.lower() for x in re.split(r"[/、,&]", singers) if x.strip()}
+        hit = [s for s in songs if wanted & {x.lower() for x in (s.get("singers") or [])}]
+        if hit:
+            best = hit[0]
+    return best, keyword
 
 
 def _run(
