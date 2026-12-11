@@ -54,6 +54,11 @@ class Settings:
         self.cache_ttl = self._get_int("cache_ttl", 1800)  # 搜索结果缓存时间（秒）
         self.max_downloads = self._get_int("max_downloads", 2)  # 并发下载数
         self.playlist_limit = self._get_int("playlist_limit", 300)  # 单个歌单最多导入多少首
+        # 各音源的 cookies（可选）：{"QQMusicClient": "uin=...; qm_keyst=..."}，
+        # 只是缓解限流，不写也能跑；放在 config.json 里，不入库
+        self.cookies = self._get("cookies", {})
+        # 单源参数覆盖（可选）：{"QQMusicClient": {"search_size_per_page": 3}}
+        self.source_options = self._get("source_options", {})
 
     # --- 读取辅助 ---------------------------------------------------------
     def _get(self, cfg_key: str, default):

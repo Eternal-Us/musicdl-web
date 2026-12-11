@@ -109,6 +109,23 @@ SONG_STORE_TTL = 3600
 
 
 # ----------------------------------------------------------------- 客户端
+def _cookies_for(source: str) -> dict[str, str]:
+    """config.json 里的 cookies.QQMusicClient 可以是整串，也可以已经是字典。"""
+    raw = settings.cookies.get(source) if isinstance(settings.cookies, dict) else None
+    if isinstance(raw, dict):
+        return {str(k): str(v) for k, v in raw.items()}
+    if not isinstance(raw, str) or "=" not in raw:
+        return {}
+    out: dict[str, str] = {}
+    for part in raw.split(";"):
+        if "=" in part:
+            key, _, val = part.partition("=")
+            key = key.strip()
+            if key:
+                out[key] = val.strip()
+    return out
+
+
 def _cfg(source: str) -> dict[str, Any]:
     return {
         "search_size_per_source": settings.search_size,
@@ -119,8 +136,8 @@ def _cfg(source: str) -> dict[str, Any]:
         "logger_handle": _LOGGER,
         "disable_print": True,
         "work_dir": str(settings.search_tmp),
-        "default_search_cookies": {},
-        "default_download_cookies": {},
+        "default_search_cookies": _cookies_for(source),
+        "default_download_cookies": _cookies_for(source),
         "default_parse_cookies": {},
         "type": source,
         "search_size_per_page": 10,
@@ -130,6 +147,7 @@ def _cfg(source: str) -> dict[str, Any]:
         "enable_download_curl_cffi": False,
         "enable_parse_curl_cffi": False,
         "enable_search_curl_cffi": False,
+        **(settings.source_options.get(source) if isinstance(settings.source_options, dict) else {} or {}),
     }
 
 

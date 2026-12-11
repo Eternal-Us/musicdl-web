@@ -12,5 +12,14 @@
   "cache_ttl": 1800,
   "max_downloads": 2,
   "playlist_limit": 300,
-  "note": "本文件不纳入版本控制；复制成 config.json 后按本机情况改。env MUSICDL_* 优先于本文件。"
+  "note": "本文件不纳入版本控制；复制成 config.json 后按本机情况改。env MUSICDL_* 优先于本文件。",
+  "cookies": {
+    "QQMusicClient": ""
+  },
+  "source_options": {
+    "QQMusicClient": {
+      "search_size_per_page": 3,
+      "search_size_per_source": 3
+    }
+  }
 }
