@@ -28,6 +28,7 @@ class ListCreate(BaseModel):
 class ListDownload(BaseModel):
     indexes: list[int] | None = Field(None, description="只下载这几首；空=全部")
     sources: list[str] | None = None
+    workers: int | None = Field(None, ge=1, le=8, description="并发线程数，1-8，空=默认")
 
 
 def _parse_url(url: str) -> tuple[list[dict[str, str]], str]:
@@ -102,7 +103,7 @@ def delete_list(list_id: str) -> dict:
 @router.post("/lists/{list_id}/download")
 def download_list(list_id: str, req: ListDownload) -> dict:
     try:
-        return batches.download_list(list_id, req.indexes, req.sources)
+        return batches.download_list(list_id, req.indexes, req.sources, req.workers)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

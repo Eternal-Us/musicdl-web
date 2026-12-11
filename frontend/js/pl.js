@@ -417,7 +417,9 @@ function fillFnosTracks(card, box, pl) {
 /* ---------------- 音源选择 ---------------- */
 function withSources(payload) {
   const picked = [...state.sources];
-  return picked.length ? { ...payload, sources: picked } : payload;
+  const thr = Number($('#thrPick')?.value || 3);
+  const body = { ...payload, workers: thr };
+  return picked.length ? { ...body, sources: picked } : body;
 }
 
 async function loadSources() {

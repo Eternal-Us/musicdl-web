@@ -80,6 +80,7 @@ def _run(
     sources: list[str],
     list_id: str | None = None,
     orig_indexes: list[int] | None = None,
+    workers: int | None = None,
 ) -> None:
     total = len(items)
     lock = threading.Lock()
@@ -146,7 +147,7 @@ def _run(
                     message=f"已提交 {counter['done']} 首 / 失败 {counter['failed']} 首",
                 )
 
-    workers = max(1, min(BATCH_WORKERS, total))
+    workers = max(1, min(int(workers or BATCH_WORKERS), 8, total))
     threads = [threading.Thread(target=worker, daemon=True) for _ in range(workers)]
     for t in threads:
         t.start()
@@ -171,6 +172,7 @@ def submit(
     title: str = "",
     list_id: str | None = None,
     orig_indexes: list[int] | None = None,
+    workers: int | None = None,
 ) -> str:
     items = [it for it in items if (it.get("name") or "").strip()]
     if not items:
@@ -189,11 +191,16 @@ def submit(
         "message": "排队中",
     })
     db.batch_items_add(batch_id, items)
-    _executor.submit(_run, batch_id, items, picked, list_id, orig_indexes)
+    _executor.submit(_run, batch_id, items, picked, list_id, orig_indexes, workers)
     return batch_id
 
 
-def download_list(list_id: str, indexes: list[int] | None = None, sources: list[str] | None = None) -> dict[str, Any]:
+def download_list(
+    list_id: str,
+    indexes: list[int] | None = None,
+    sources: list[str] | None = None,
+    workers: int | None = None,
+) -> dict[str, Any]:
     """把已保存的歌单（全部或选中几首）逐首搜索并下载。"""
     rec = db.list_get(list_id)
     if rec is None:
@@ -212,5 +219,6 @@ def download_list(list_id: str, indexes: list[int] | None = None, sources: list[
         title=f"歌单 · {rec.get('name')}（{len(items)} 首）",
         list_id=list_id,
         orig_indexes=[int(it.get("idx")) for it in items],
+        workers=workers,
     )
     return {"batch_id": batch_id, "total": len(items)}
