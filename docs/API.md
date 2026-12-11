@@ -105,7 +105,7 @@ data: {"source":"KuwoMusicClient","songs":[...],"elapsed":2.1,"cached":false,"er
 ### `GET /api/health`
 
 ```json
-{"ok": true, "version": "0.1.0", "library": "/srv/music", "library_writable": true,
+{"ok": true, "version": "0.1.2", "library": "/srv/music", "library_writable": true,
  "search_size": 10, "host": "::", "port": 8778, "scheme": "https",
  "tls_cert": "/srv/musicdl-web/certs/fullchain.pem", "tls_ready": true}
 ```

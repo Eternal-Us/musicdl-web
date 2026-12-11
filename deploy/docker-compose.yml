@@ -6,7 +6,7 @@ services:
       args:
         UID: ${APP_UID:-1000}
         GID: ${APP_GID:-1000}
-    image: musicdl-web:0.1.1
+    image: musicdl-web:0.1.2
     container_name: musicdl-web
     restart: unless-stopped
     ports:
