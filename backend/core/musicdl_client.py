@@ -147,7 +147,7 @@ def _cfg(source: str) -> dict[str, Any]:
         "enable_download_curl_cffi": False,
         "enable_parse_curl_cffi": False,
         "enable_search_curl_cffi": False,
-        **(settings.source_options.get(source) if isinstance(settings.source_options, dict) else {} or {}),
+        **((settings.source_options.get(source) or {}) if isinstance(settings.source_options, dict) else {}),
     }
 
 
