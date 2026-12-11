@@ -489,8 +489,12 @@ async function refreshBatches() {
     $('.tName', row).textContent = b.title || '批次';
     $('.tSub', row).textContent = b.message || '';
     const st = $('.tState', row);
-    const finished = (b.done || 0) + (b.failed || 0);
-    st.textContent = b.status === 'done' ? `${b.done}/${b.total}` : `${finished}/${b.total}`;
+    const done = b.done || 0;
+    const failed = b.failed || 0;
+    const finished = done + failed;
+    st.innerHTML = `<em class="ok">${done}</em> 成功<i>·</i><em class="bad">${failed}</em> 失败<i>·</i>${finished}/${b.total}`;
+    if (failed) st.classList.add('err');
+    else st.classList.remove('err');
     $('.tBar i', row).style.width = `${Math.round((finished / Math.max(1, b.total)) * 100)}%`;
     if (b.status === 'running' || b.status === 'paused') {
       const ctl = document.createElement('div');
