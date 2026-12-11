@@ -296,6 +296,23 @@ def mark_interrupted() -> dict[str, int]:
     return {"batches": b, "tasks": t}
 
 
+def batch_delete(batch_id: str, with_tasks: bool = False) -> int:
+    """删批次；with_tasks 时把它派生的任务一起删掉。返回删除的任务数。"""
+    with conn() as c:
+        rows = c.execute(
+            "SELECT task_id FROM batch_items WHERE batch_id=? AND task_id IS NOT NULL",
+            (batch_id,),
+        ).fetchall()
+        task_ids = [r["task_id"] for r in rows]
+        c.execute("DELETE FROM batch_items WHERE batch_id=?", (batch_id,))
+        c.execute("DELETE FROM batches WHERE id=?", (batch_id,))
+        removed = 0
+        if with_tasks and task_ids:
+            marks = ",".join("?" * len(task_ids))
+            removed = c.execute(f"DELETE FROM tasks WHERE id IN ({marks})", task_ids).rowcount
+    return removed
+
+
 def batch_get(batch_id: str) -> dict[str, Any] | None:
     with conn() as c:
         row = c.execute("SELECT * FROM batches WHERE id = ?", (batch_id,)).fetchone()

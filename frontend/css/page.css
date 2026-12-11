@@ -396,3 +396,11 @@ body[data-scene="ocean"] .dlLink{color:#bfe6f8}
 .task .tState em.ok{color:#1f8a4c}
 .task .tState em.bad{color:#b4543f}
 .task .tState i{font-style:normal;opacity:.4;margin:0 5px}
+
+.task > .pillBtn.ghost.sm{margin-left:8px;font-size:12px;padding:4px 10px;opacity:.75}
+.task > .pillBtn.ghost.sm:hover{opacity:1}
+
+.task .tCtlRow{grid-column:1/-1;display:flex;gap:8px;margin:-2px 0 0;align-self:start}
+.task .tCtlRow .pillBtn{font-size:12.5px;padding:4px 12px}
+.task .tCtlRow .pillBtn.ghost.sm{font-size:12px;padding:4px 10px;opacity:.72}
+.task .tCtlRow .pillBtn.ghost.sm:hover{opacity:1}

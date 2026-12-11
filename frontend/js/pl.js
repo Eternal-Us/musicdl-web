@@ -496,9 +496,9 @@ async function refreshBatches() {
     if (failed) st.classList.add('err');
     else st.classList.remove('err');
     $('.tBar i', row).style.width = `${Math.round((finished / Math.max(1, b.total)) * 100)}%`;
+    const ctlRow = document.createElement('div');
+    ctlRow.className = 'tCtlRow';
     if (b.status === 'running' || b.status === 'paused') {
-      const ctl = document.createElement('div');
-      ctl.className = 'tCtl';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pillBtn';
@@ -518,9 +518,26 @@ async function refreshBatches() {
           btn.disabled = false;
         }
       });
-      ctl.append(btn);
-      row.append(ctl);
+      ctlRow.append(btn);
     }
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'pillBtn ghost sm';
+    del.textContent = '删除';
+    del.addEventListener('click', async () => {
+      del.disabled = true;
+      try {
+        const r = await fetch(`/api/batches/${b.id}`, { method: 'DELETE' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.detail || `失败 ${r.status}`);
+        refreshBatches();
+      } catch (err) {
+        toast(String(err.message || err));
+        del.disabled = false;
+      }
+    });
+    ctlRow.append(del);
+    row.append(ctlRow);
     box.append(row);
   }
   $('#batchHint').textContent = running ? '进行中…' : '';

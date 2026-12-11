@@ -130,6 +130,17 @@ def resume_batch(batch_id: str) -> dict:
     return {"ok": True, "status": "running"}
 
 
+@router.delete("/batches/{batch_id}")
+def delete_batch(batch_id: str, with_tasks: bool = True) -> dict:
+    rec = db.batch_get(batch_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="批次不存在")
+    if rec.get("status") == "running":
+        raise HTTPException(status_code=409, detail="批次还在跑，先暂停再删")
+    removed = db.batch_delete(batch_id, with_tasks=with_tasks)
+    return {"ok": True, "tasks_removed": removed}
+
+
 @router.get("/batches")
 def list_batches(limit: int = 20, list_id: str | None = None) -> dict:
     return {"batches": db.batch_list(limit=max(1, min(limit, 100)), list_id=list_id)}
